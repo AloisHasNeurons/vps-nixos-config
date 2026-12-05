@@ -63,11 +63,11 @@
         "systems": "systems"
       },
       "locked": {
-        "lastModified": 1796139412,
-        "narHash": "sha256-AAvtS4z4Fis529saQ1+AlD4JrTgQ5n2R7ErNbgKm1e8=",
+        "lastModified": 1796345251,
+        "narHash": "sha256-uW+OtV7QOlT3lmf2Xz5+PHOG1kE0CfBT8w1fg8rACSI=",
         "owner": "Infinidoge",
         "repo": "nix-minecraft",
-        "rev": "b4f4b35ea4ed4182505eccf865db8948a79e6c69",
+        "rev": "fcb84e73ad9601b13be72a1f0c47b72306b6de29",
         "type": "github"
       },
       "original": {
