@@ -51,13 +51,18 @@ jobs:
             terraform:
               - 'terraform/**'
 
+      # Terraform (and HCP Terraform, which holds the state) is only needed when
+      # terraform/ changed or on manual runs: other deploys take the IP from the
+      # SERVER_IP repository variable, so an HCP outage doesn't block them.
       # 1. Configure & Cache Terraform Plugins
       - name: Configure Terraform Plugin Cache
+        if: steps.changes.outputs.terraform != 'false'
         run: |
           mkdir -p ~/.terraform.d/plugin-cache
           echo 'plugin_cache_dir = "$HOME/.terraform.d/plugin-cache"' > ~/.terraformrc
 
       - name: Cache Terraform Providers
+        if: steps.changes.outputs.terraform != 'false'
         uses: actions/cache@v6
         with:
           path: ~/.terraform.d/plugin-cache
@@ -65,6 +70,7 @@ jobs:
 
       # 2. Install Terraform
       - uses: hashicorp/setup-terraform@v4
+        if: steps.changes.outputs.terraform != 'false'
         with:
           cli_config_credentials_token: ${{ secrets.TF_API_TOKEN }}
 
@@ -103,6 +109,7 @@ jobs:
 
       # 4. Apply Infrastructure (Terraform)
       - name: Terraform Init
+        if: steps.changes.outputs.terraform != 'false'
         run: terraform init
         working-directory: ./terraform
 
@@ -120,8 +127,22 @@ jobs:
           TF_VAR_hcloud_token: ${{ secrets.HCLOUD_TOKEN }}
 
       - name: Get Server IP
+        env:
+          TERRAFORM_RAN: ${{ steps.changes.outputs.terraform != 'false' }}
+          SERVER_IP_VAR: ${{ vars.SERVER_IP }}
         run: |
-          SERVER_IP=$(terraform -chdir=terraform output -raw ipv4_address)
+          if [ "$TERRAFORM_RAN" = "true" ]; then
+            SERVER_IP=$(terraform -chdir=terraform output -raw ipv4_address)
+            if [ -n "$SERVER_IP_VAR" ] && [ "$SERVER_IP" != "$SERVER_IP_VAR" ]; then
+              echo "::warning::Server IP is now $SERVER_IP but the SERVER_IP repository variable says $SERVER_IP_VAR: update the variable"
+            fi
+          else
+            SERVER_IP="$SERVER_IP_VAR"
+          fi
+          if [ -z "$SERVER_IP" ]; then
+            echo "::error::No server IP: set the SERVER_IP repository variable"
+            exit 1
+          fi
           echo "SERVER_IP=$SERVER_IP" >> $GITHUB_ENV
 
           # Pin the host key from the repo instead of trusting ssh-keyscan

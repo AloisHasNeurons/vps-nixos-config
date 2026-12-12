@@ -16,33 +16,17 @@ jobs:
       with:
         ssh-private-key: ${{ secrets.SSH_PRIVATE_KEY }}
 
-    # Configure & Cache Terraform Plugins
-    - name: Configure Terraform Plugin Cache
+    # The IP comes from the SERVER_IP repository variable rather than the
+    # Terraform state, so a reboot doesn't depend on HCP Terraform being up
+    - name: Reboot Server
+      env:
+        SERVER_IP: ${{ vars.SERVER_IP }}
       run: |
-        mkdir -p ~/.terraform.d/plugin-cache
-        echo 'plugin_cache_dir = "$HOME/.terraform.d/plugin-cache"' > ~/.terraformrc
+        if [ -z "$SERVER_IP" ]; then
+          echo "::error::Set the SERVER_IP repository variable"
+          exit 1
+        fi
 
-    - name: Cache Terraform Providers
-      uses: actions/cache@v6
-      with:
-        path: ~/.terraform.d/plugin-cache
-        key: ${{ runner.os }}-terraform-${{ hashFiles('terraform/.terraform.lock.hcl') }}
-
-    # Install Terraform to get the IP address dynamically, just like in deploy.yml
-    - uses: hashicorp/setup-terraform@v4
-      with:
-        cli_config_credentials_token: ${{ secrets.TF_API_TOKEN }}
-
-    - name: Terraform Init
-      run: terraform init
-      working-directory: ./terraform
-
-    - name: Get IP and Reboot Server
-      run: |
-        cd terraform
-        SERVER_IP=$(terraform output -raw ipv4_address)
-        cd ..
-        
         echo "Rebooting $SERVER_IP..."
         
         # Pin the host key from the repo instead of trusting ssh-keyscan
