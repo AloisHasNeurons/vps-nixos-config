@@ -32,7 +32,7 @@ jobs:
 
       # Read-only: don't push gigabytes of nixpkgs paths to Cachix from this job
       - name: Cachix
-        uses: cachix/cachix-action@v17
+        uses: cachix/cachix-action@v18
         with:
           name: ${{ vars.CACHIX_CACHE_NAME }}
           skipPush: true
